@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>1下B：長度的量度與比較</title>
+    <style>
+        :root { --clip-w: 80px; --clip-h: 30px; }
+        body { font-family: Arial, "Microsoft JhengHei", sans-serif; background-color: #f8f9fa; margin: 0; padding: 10px; text-align: center; touch-action: none; }
+        #main-container { max-width: 950px; margin: 0 auto; padding: 0 5px; }
+        
+        /* 新增學校名稱樣式 */
+        .school-title { font-size: 1.4rem; color: #7f8c8d; margin: 5px 0 0 0; font-weight: bold; }
+        h2 { margin: 5px 0 15px 0; color: #2c3e50; font-size: 1.8rem; }
+
+        /* 遊戲區域基礎設定 */
+        #game-area-wrapper { width: 100%; overflow: visible; position: relative; }
+        #game-area { 
+            position: relative; width: 940px; height: 450px; background-color: #ffffff; 
+            border: 4px solid #3498db; border-radius: 20px; margin: 0 auto 15px auto;
+            overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            transform-origin: top center;
+        }
+        
+        .item-container { position: absolute; display: flex; align-items: center; z-index: 5; }
+        .item-svg-box { display: block; height: 60px; width: 100%; }
+
+        /* 左側物件名稱標籤 */
+        .item-name-label {
+            position: absolute; left: -140px; width: 130px; 
+            text-align: right; font-size: 1.3rem; font-weight: bold; 
+            color: #2c3e50; line-height: 60px;
+        }
+
+        .dashed-line { position: absolute; width: 0; border-left: 3px dashed #333; z-index: 10; pointer-events: none; }
+        
+        .clip { 
+            width: var(--clip-w); height: var(--clip-h); position: absolute; 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 30"><rect x="2" y="5" width="76" height="20" rx="10" fill="none" stroke="%239c27b0" stroke-width="4"/><path d="M10,12 L70,12 A5,5 0 0 1 70,18 L20,18" fill="none" stroke="%239c27b0" stroke-width="3"/></svg>');
+            background-repeat: no-repeat; background-size: contain; cursor: grab; z-index: 20; 
+        }
+
+        #panel { 
+            padding: 20px; background: #ffffff; border-radius: 20px; 
+            display: flex; justify-content: center; align-items: center; gap: 20px; 
+            border: 2px solid #3498db; margin-top: 10px;
+        }
+
+        .source-box { width: 130px; height: 80px; border: 3px dashed #9c27b0; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: #fdfaff; flex-shrink: 0; }
+        #ui-area { font-size: 1.5rem; font-weight: bold; color: #2c3e50; background: #ecf0f1; padding: 10px 20px; border-radius: 10px; min-width: 350px; flex-grow: 1; }
+        input, select { font-size: 1.5rem; padding: 5px; border: 2px solid #3498db; border-radius: 8px; width: 90px; text-align: center; margin: 0 10px; }
+        button { padding: 12px 30px; font-size: 1.3rem; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 50px; box-shadow: 0 4px #219150; flex-shrink: 0; }
+        #feedback { font-size: 1.8rem; font-weight: bold; margin-top: 15px; height: 3rem; }
+
+        /* 手提電話 / 流動裝置屏幕優化 (RWD) */
+        @media screen and (max-width: 960px) {
+            .school-title { font-size: 1.1rem; }
+            h2 { font-size: 1.4rem; margin-bottom: 10px; }
+            
+            /* 將控制面板改為垂直排列以適應窄屏幕 */
+            #panel { flex-direction: column; gap: 15px; padding: 15px; }
+            #ui-area { min-width: 100%; box-sizing: border-box; font-size: 1.3rem; padding: 12px; }
+            button { width: 100%; padding: 15px; font-size: 1.4rem; }
+            .source-box { width: 100%; max-width: 200px; height: 70px; }
+            #feedback { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-container">
+        <!-- 上方加上 聖公會李兆強小學 -->
+        <div class="school-title">聖公會李兆強小學</div>
+        <h2 id="title">長度的量度與比較</h2>
+        
+        <!-- 包裹層用於動態計算縮放比例 -->
+        <div id="game-area-wrapper">
+            <div id="game-area"></div>
+        </div>
+
+        <div id="panel">
+            <div id="clip-source" class="source-box">
+                <div class="clip" style="position: static; pointer-events: none;"></div>
+                <span style="font-size: 0.8rem; color: #9c27b0; font-weight: bold; margin-top: 5px;">拖出萬字夾</span>
+            </div>
+            <div id="ui-area">正在載入題目...</div>
+            <button onclick="check()">檢查答案</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+<script>
+    const CLIP_W = 80;
+    const SVGS = {
+        brush: (w) => `<svg width="${w}" height="60"><rect x="0" y="20" width="${w*0.75}" height="20" rx="10" fill="#4db6ac"/><rect x="${w*0.75}" y="10" width="${w*0.25}" height="40" rx="5" fill="#e0f2f1"/><rect x="${w*0.8}" y="5" width="5" height="15" fill="#009688"/><rect x="${w*0.85}" y="5" width="5" height="15" fill="#009688"/><rect x="${w*0.9}" y="5" width="5" height="15" fill="#009688"/></svg>`,
+        choc: (w) => `<svg width="${w}" height="60"><rect x="0" y="0" width="${w}" height="60" rx="5" fill="#795548"/><line x1="${w/2}" y1="0" x2="${w/2}" y2="60" stroke="#5d4037" stroke-width="4"/><line x1="0" y1="30" x2="${w}" y2="30" stroke="#5d4037" stroke-width="2"/></svg>`,
+        bag: (w) => `<svg width="${w}" height="60"><rect x="0" y="5" width="${w}" height="50" rx="15" fill="#f06292"/><circle cx="30" cy="30" r="8" fill="#ec407a"/><line x1="20" y1="30" x2="${w-20}" y2="30" stroke="#f8bbd0" stroke-width="4" stroke-dasharray="10,5"/></svg>`,
+        ruler: (w) => {
+            let marks = "";
+            for(let i=0; i<=w; i+=10) { marks += `<line x1="${i}" y1="10" x2="${i}" y2="${(i%40===0?25:15)}" stroke="black" stroke-width="1.5"/>`; }
+            return `<svg width="${w}" height="60"><rect x="0" y="10" width="${w}" height="40" fill="#ffd54f"/>${marks}</svg>`;
+        },
+        crayon: (w) => `<svg width="${w}" height="60"><path d="M0,30 L30,10 L${w},10 L${w},50 L30,50 Z" fill="#ff7043"/></svg>`
+    };
+
+    const itemsPool = [
+        { name: "牙刷", draw: SVGS.brush, len: 5 },
+        { name: "朱古力", draw: SVGS.choc, len: 4 },
+        { name: "筆袋", draw: SVGS.bag, len: 8 },
+        { name: "長尺", draw: SVGS.ruler, len: 9 },
+        { name: "蠟筆", draw: SVGS.crayon, len: 3 }
+    ];
+
+    let currentQ = 1;
+    let activeClip = null;
+    let clips = [];
+    let task = {};
+    let scale = 1; // 儲存當前縮放比例
+
+    // 手機版屏幕自動縮放遊戲核心區域
+    function resizeGame() {
+        const wrapper = document.getElementById('game-area-wrapper');
+        const gameArea = document.getElementById('game-area');
+        const containerW = wrapper.offsetWidth;
+        if (containerW < 940) {
+            scale = containerW / 940;
+            gameArea.style.transform = `scale(${scale})`;
+            wrapper.style.height = (450 * scale) + "px";
+        } else {
+            scale = 1;
+            gameArea.style.transform = "none";
+            wrapper.style.height = "auto";
+        }
+    }
+    window.addEventListener('resize', resizeGame);
+
+    function setup() {
+        if(currentQ > 6) {
+            document.getElementById('main-container').innerHTML = "<div class='school-title'>聖公會李兆強小學</div><h1 style='margin-top:50px;'>🏆 恭喜！你完成了所有練習！</h1><button onclick='location.reload()' style='padding:15px 30px; font-size:1.5rem; max-width:300px;'>再玩一次</button>";
+            return;
+        }
+        const area = document.getElementById('game-area');
+        const ui = document.getElementById('ui-area');
+        area.innerHTML = ""; clips = [];
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('title').innerText = `長度的量度與比較 (第 ${currentQ}/6 題)`;
+
+        if(currentQ <= 3) {
+            document.getElementById('clip-source').style.visibility = "visible";
+            document.getElementById('clip-source').style.display = "flex";
+            const itm = itemsPool[currentQ-1];
+            task = { type: 'm', ans: itm.len };
+            const startX = (940 - itm.len*CLIP_W)/2;
+            drawItem(itm, 220, startX, false); 
+            drawLine(startX, 50, 320); 
+            drawLine(startX + itm.len*CLIP_W, 50, 320); 
+            ui.innerHTML = `${itm.name} 約長 <input type="number" id="ans-val" inputmode="numeric"> 個`;
+        } else {
+            document.getElementById('clip-source').style.visibility = "hidden";
+            document.getElementById('clip-source').style.display = "none";
+            let i1_idx = Math.floor(Math.random()*itemsPool.length);
+            let i2_idx; do { i2_idx = Math.floor(Math.random()*itemsPool.length); } while(i1_idx === i2_idx);
+            const i1 = itemsPool[i1_idx]; const i2 = itemsPool[i2_idx];
+            task = { type: 'c', i1, i2 };
+
+            const startX = 220; 
+            drawItem(i1, 130, startX, true); 
+            drawItem(i2, 280, startX, true); 
+            drawLine(startX, 50, 350); 
+            drawLine(startX + i1.len*CLIP_W, 80, 110); 
+            drawLine(startX + i2.len*CLIP_W, 230, 110); 
+            ui.innerHTML = `<span style="color:#e74c3c">${i1.name}</span> 比 <span style="color:#3498db">${i2.name}</span> <select id="ans-val"><option value="">?</option><option value="長">長</option><option value="短">短</option></select>`;
+        }
+        resizeGame();
+    }
+
+    function drawItem(item, top, left, showLabel) {
+        const div = document.createElement('div');
+        div.className = "item-container";
+        div.style.top = top + "px"; div.style.left = left + "px";
+        const width = item.len * CLIP_W;
+        let content = "";
+        if(showLabel) content += `<div class="item-name-label">${item.name}</div>`;
+        content += `<div class="item-svg-box">${item.draw(width)}</div>`;
+        div.innerHTML = content;
+        document.getElementById('game-area').appendChild(div);
+    }
+
+    function drawLine(left, top, height) {
+        const l = document.createElement('div');
+        l.className = "dashed-line";
+        l.style.left = left + "px"; l.style.top = top + "px"; l.style.height = height + "px";
+        document.getElementById('game-area').appendChild(l);
+    }
+
+    // 拖拽與檢查邏輯 (已加入 scale 縮放系數修正)
+    document.addEventListener('pointerdown', e => {
+        if(currentQ > 3) return;
+        if(document.getElementById('clip-source').contains(e.target)) {
+            const c = document.createElement('div'); c.className = 'clip';
+            document.getElementById('game-area').appendChild(c);
+            updatePos(c, e.clientX, e.clientY); activeClip = c;
+        } else if(e.target.classList.contains('clip')) { activeClip = e.target; }
+    });
+    document.addEventListener('pointermove', e => { if(activeClip) updatePos(activeClip, e.clientX, e.clientY); });
+    document.addEventListener('pointerup', e => {
+        if(!activeClip) return;
+        const lineL = parseFloat(document.querySelector('.dashed-line').style.left);
+        const curY = parseFloat(activeClip.style.top);
+        if(curY > 50 && curY < 240) {
+            let idx = Math.round((parseFloat(activeClip.style.left) - lineL) / CLIP_W);
+            activeClip.style.left = (lineL + idx * CLIP_W) + "px";
+            activeClip.style.top = "150px";
+            if(!clips.includes(activeClip)) clips.push(activeClip);
+        } else { clips = clips.filter(p => p !== activeClip); activeClip.remove(); }
+        activeClip = null;
+    });
+
+    function updatePos(el, x, y) {
+        const r = document.getElementById('game-area').getBoundingClientRect();
+        // 考慮到 CSS scale 縮放，座標計算需要除以當前的 scale 比例
+        el.style.left = ((x - r.left) / scale - CLIP_W/2) + "px"; 
+        el.style.top = ((y - r.top) / scale - 15) + "px";
+    }
+
+    function check() {
+        const val = document.getElementById('ans-val').value;
+        const fb = document.getElementById('feedback');
+        if(!val) return;
+        let ok = (task.type === 'm') ? parseInt(val) === task.ans : val === (task.i1.len > task.i2.len ? "長" : "短");
+        if(ok) {
+            fb.innerHTML = "✅ 太棒了！答對了！"; fb.style.color = "#27ae60";
+            setTimeout(() => { currentQ++; setup(); }, 1200);
+        } else {
+            fb.innerHTML = "❌ 觀察名稱和長度，再試一次。"; fb.style.color = "#e74c3c";
+        }
+    }
+    window.onload = setup;
+</script>
+</body>
+</html>
